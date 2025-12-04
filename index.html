@@ -803,6 +803,115 @@
             margin-top: 8px;
         }
 
+        /* ===== MODAL CHUVA PONTO 16 ===== */
+        #rainyWeatherModal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 5000;
+            padding: 20px;
+        }
+
+        #rainyWeatherModal.show {
+            display: flex;
+        }
+
+        .rainy-card {
+            background: linear-gradient(135deg, #2E5C8A 0%, #1a3a52 100%);
+            border-radius: 24px;
+            padding: 30px 24px;
+            max-width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(46,92,138,0.6);
+            animation: slideUp 0.5s;
+            border: 2px solid #4A769B;
+        }
+
+        .rainy-icon {
+            width: 90px;
+            height: 90px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            border: 3px solid #FFB800;
+            animation: rainyBounce 2s infinite;
+        }
+
+        @keyframes rainyBounce {
+            0%, 100% { transform: translateY(0) rotateZ(-5deg); }
+            50% { transform: translateY(-15px) rotateZ(5deg); }
+        }
+
+        .rainy-card h2 {
+            font-size: 1.8rem;
+            color: #FFB800;
+            margin-bottom: 15px;
+            font-weight: 800;
+        }
+
+        .rainy-card p {
+            font-size: 1rem;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 12px;
+            font-weight: 600;
+            line-height: 1.6;
+        }
+
+        .rainy-warning {
+            background: rgba(255,184,0,0.2);
+            border: 2px solid #FFB800;
+            border-radius: 16px;
+            padding: 16px;
+            margin: 20px 0;
+            color: #FFB800;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .rainy-instructions {
+            background: rgba(74,118,155,0.3);
+            border-left: 4px solid #4A769B;
+            padding: 14px;
+            border-radius: 8px;
+            margin: 16px 0;
+            text-align: left;
+            font-size: 0.95rem;
+            color: rgba(255,255,255,0.85);
+            line-height: 1.6;
+        }
+
+        .btn-rainy-continue {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #00D9A3 0%, #00b386 100%);
+            color: #000;
+            border: none;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 24px;
+            transition: transform 0.2s;
+        }
+
+        .btn-rainy-continue:active {
+            transform: scale(0.96);
+        }
+
         .toast {
             position: absolute;
             bottom: 90px;
@@ -893,6 +1002,26 @@
             }
         }
     </style>
+    <!-- PWA META TAGS -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4A769B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nascentes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
+<!-- REGISTRAR SERVICE WORKER -->
+<script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').then(reg => {
+            console.log('✅ Service Worker registrado');
+        }).catch(err => {
+            console.log('❌ Erro ao registrar Service Worker:', err);
+        });
+    }
+</script>
 </head>
 <body>
     <div id="phoneFrame">
@@ -1087,6 +1216,30 @@
                     </div>
                 </div>
 
+                <!-- MODAL CHUVA PONTO 16 -->
+                <div id="rainyWeatherModal">
+                    <div class="rainy-card">
+                        <div class="rainy-icon">⛈️</div>
+                        <h2>Em dias de Chuva</h2>
+                        <p>O <strong>Ponto 16</strong> estará temporariamente indisponível</p>
+                        
+                        <div class="rainy-warning">
+                            ⚠️ Por questões de segurança
+                        </div>
+
+                        <div class="rainy-instructions">
+                            <p><strong>Motivo:</strong> A subida é ingrime e coloca em risco o veículo voltar durante o período de chuva.</p>
+                            <p style="margin-top: 12px;"><strong>Solução:</strong> Aguarde a melhoria das condições climáticas ou dirija-se para o <strong>Ponto 14</strong>, que dispõe de melhor acesso.</p>
+                            <p style="margin-top: 12px; font-style: italic;">Contamos com a sua colaboração e compreensão!</p>
+                        </div>
+
+                        <button class="btn-rainy-continue" onclick="continueWithPoint16()">
+                            <i class="fas fa-check-circle"></i>
+                            Continuar Agendamento
+                        </button>
+                    </div>
+                </div>
+
                 <div class="toast" id="toast">
                     <i class="fas fa-check-circle"></i>
                     <span id="toastMsg"></span>
@@ -1121,6 +1274,7 @@
         let trackingInterval = null;
         let busTrackingEnabled = false;
         let routeStarted = false;
+        let pendingPoint = null;
 
         const pontos = [
             {nome:"PORTARIA",coords:[-19.9978072,-43.9266727]},
@@ -1185,12 +1339,14 @@
 
         // Iniciar rastreamento contínuo
         function startBusTracking() {
-            if (trackingInterval) return;
+            if (trackingInterval) {
+                return;
+            }
             
-            fetchBusLocation(); // Buscar imediatamente
+            fetchBusLocation();
             trackingInterval = setInterval(() => {
                 fetchBusLocation();
-            }, 5000); // A cada 5 segundos
+            }, 5000);
         }
 
         // Parar rastreamento
@@ -1200,7 +1356,6 @@
                 trackingInterval = null;
             }
             
-            // Remover marcador do ônibus
             if (busTrackingMarker && map) {
                 map.removeLayer(busTrackingMarker);
                 busTrackingMarker = null;
@@ -1209,7 +1364,9 @@
 
         // Buscar localização do ônibus
         async function fetchBusLocation() {
-            if (!busTrackingEnabled) return;
+            if (!busTrackingEnabled) {
+                return;
+            }
             
             try {
                 const response = await fetch(TRACKING_URL + '?action=getLocation');
@@ -1218,10 +1375,8 @@
                 if (data.active) {
                     updateBusMarker(data.latitude, data.longitude, data.bearing);
                     
-                    // Verificar se é o mesmo horário
                     const myScheduledTime = document.getElementById('horarioSelect').value;
                     if (myScheduledTime && data.horario === myScheduledTime) {
-                        // Calcular distância
                         if (userPosition) {
                             const distance = calculateDistance(
                                 data.latitude,
@@ -1230,7 +1385,6 @@
                                 userPosition.lng
                             );
                             
-                            // Alerta a 300m
                             if (distance <= 300 && !proximityAlerted[scheduledPoint]) {
                                 proximityAlerted[scheduledPoint] = true;
                                 showProximityAlert(scheduledPoint, Math.round(distance));
@@ -1238,7 +1392,6 @@
                         }
                     }
                 } else {
-                    // Remover marcador se rota não estiver ativa
                     if (busTrackingMarker && map) {
                         map.removeLayer(busTrackingMarker);
                         busTrackingMarker = null;
@@ -1251,7 +1404,9 @@
 
         // Atualizar marcador do ônibus
         function updateBusMarker(lat, lng, bearing) {
-            if (!map) return;
+            if (!map) {
+                return;
+            }
             
             if (!busTrackingMarker) {
                 const busIcon = L.divIcon({
@@ -1290,7 +1445,6 @@
                 const data = await response.json();
                 
                 if (data.active && !routeStarted) {
-                    // Rota foi iniciada!
                     routeStarted = true;
                     const myScheduledTime = document.getElementById('horarioSelect').value;
                     
@@ -1334,10 +1488,14 @@
 
         // ===== VERIFICAR PROXIMIDADE =====
         function checkProximity() {
-            if (!userPosition || !scheduledPoint) return;
+            if (!userPosition || !scheduledPoint) {
+                return;
+            }
 
             const ponto = pontos.find(p => p.nome === scheduledPoint);
-            if (!ponto) return;
+            if (!ponto) {
+                return;
+            }
 
             const distance = calculateDistance(
                 userPosition.lat,
@@ -1408,6 +1566,33 @@
             document.getElementById('proximityModal').classList.remove('show');
         }
 
+        // ===== ALERTA CHUVA PONTO 16 =====
+        function showRainyAlert() {
+            document.getElementById('rainyWeatherModal').classList.add('show');
+            
+            showToast('⚠️ Aviso: Ponto 16 com acesso em risco', 'warning');
+            vibrate([300, 150, 300]);
+            
+            if (voiceEnabled) {
+                speak('Atenção! O Ponto 16 encontra-se temporariamente indisponível por questões de segurança durante o período de chuva');
+            }
+        }
+
+        function continueWithPoint16() {
+            document.getElementById('rainyWeatherModal').classList.remove('show');
+            
+            if (pendingPoint) {
+                scheduledPoint = pendingPoint;
+                proximityAlerted[pendingPoint] = false;
+                document.getElementById('pontoInput').value = pendingPoint;
+                fillHorarios(pendingPoint);
+                showForm();
+                speak(`${pendingPoint} selecionado`);
+                vibrate(50);
+                pendingPoint = null;
+            }
+        }
+
         // ===== NAVEGAÇÃO =====
         function showScreen(id) {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -1422,11 +1607,13 @@
         function goToMap() {
             showScreen('mapScreen');
             setTimeout(() => {
-                if (!map) initMap();
+                if (!map) {
+                    initMap();
+                }
                 map.invalidateSize();
                 startLocationTracking();
-                checkRouteStatus(); // Verificar se há rota ativa
-                setInterval(checkRouteStatus, 10000); // Verificar a cada 10s
+                checkRouteStatus();
+                setInterval(checkRouteStatus, 10000);
             }, 100);
         }
 
@@ -1441,7 +1628,9 @@
 
         // ===== TRACKING LOCALIZAÇÃO DO PASSAGEIRO =====
         function startLocationTracking() {
-            if (!navigator.geolocation) return;
+            if (!navigator.geolocation) {
+                return;
+            }
 
             watchPositionId = navigator.geolocation.watchPosition(
                 (position) => {
@@ -1478,7 +1667,9 @@
 
         // ===== VOZ =====
         function speak(text) {
-            if (!voiceEnabled) return;
+            if (!voiceEnabled) {
+                return;
+            }
             synth.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'pt-BR';
@@ -1486,7 +1677,9 @@
         }
 
         function initVoice() {
-            if (!('webkitSpeechRecognition' in window)) return;
+            if (!('webkitSpeechRecognition' in window)) {
+                return;
+            }
             recognition = new window.webkitSpeechRecognition();
             recognition.lang = 'pt-BR';
             recognition.continuous = false;
@@ -1510,7 +1703,9 @@
         }
 
         function voiceInput(field) {
-            if (!recognition) return;
+            if (!recognition) {
+                return;
+            }
             targetInput = field;
             recognition.start();
             speak('Diga o texto');
@@ -1531,14 +1726,18 @@
                 btn.classList.add('voice-active');
                 icon.className = 'fas fa-microphone';
                 document.getElementById('btnVoiceToggle').classList.add('active');
-                if (recognition) recognition.start();
+                if (recognition) {
+                    recognition.start();
+                }
                 speak('Assistente ativado');
                 vibrate([100,50,100]);
             } else {
                 btn.classList.remove('voice-active');
                 icon.className = 'fas fa-microphone-slash';
                 document.getElementById('btnVoiceToggle').classList.remove('active');
-                if (recognition) recognition.stop();
+                if (recognition) {
+                    recognition.stop();
+                }
                 speak('Assistente desativado');
                 vibrate(50);
             }
@@ -1583,6 +1782,13 @@
                 return;
             }
 
+            // VERIFICAR SE É PONTO 16 E MOSTRAR AVISO
+            if (nome === "Ponto 16") {
+                pendingPoint = nome;
+                showRainyAlert();
+                return;
+            }
+
             scheduledPoint = nome;
             proximityAlerted[nome] = false;
 
@@ -1603,7 +1809,9 @@
             if (dia >= 1 && dia <= 5) {
                 horarios = ["08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00"];
             } else if (dia === 6) {
-                if (ponto === "Ponto 13" || ponto === "Ponto 24") return;
+                if (ponto === "Ponto 13" || ponto === "Ponto 24") {
+                    return;
+                }
                 horarios = ["08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00"];
             } else {
                 horarios = ["08:00","12:00","14:00","16:00","18:00"];
@@ -1639,7 +1847,9 @@
                         iconAnchor: [12,41]
                     });
 
-                    if (userMarker) map.removeLayer(userMarker);
+                    if (userMarker) {
+                        map.removeLayer(userMarker);
+                    }
                     userMarker = L.marker([userPosition.lat, userPosition.lng], {icon})
                         .addTo(map).bindPopup('📍 Você está aqui').openPopup();
 
@@ -1676,9 +1886,13 @@
             toast.className = `toast ${type}`;
             msgEl.textContent = msg;
 
-            if (type === 'success') icon.className = 'fas fa-check-circle';
-            else if (type === 'error') icon.className = 'fas fa-exclamation-circle';
-            else icon.className = 'fas fa-exclamation-triangle';
+            if (type === 'success') {
+                icon.className = 'fas fa-check-circle';
+            } else if (type === 'error') {
+                icon.className = 'fas fa-exclamation-circle';
+            } else {
+                icon.className = 'fas fa-exclamation-triangle';
+            }
 
             toast.classList.add('show');
             setTimeout(() => toast.classList.remove('show'), 3000);
@@ -1689,7 +1903,9 @@
         }
 
         function vibrate(pattern) {
-            if (navigator.vibrate) navigator.vibrate(pattern);
+            if (navigator.vibrate) {
+                navigator.vibrate(pattern);
+            }
         }
 
         // ===== EVENTOS =====
